@@ -1,0 +1,16 @@
+# Gizli bilgiler
+.env
+*.pem
+*.key
+
+# Node
+node_modules/
+dist/
+build/
+
+# Sistem dosyaları
+.DS_Store
+Thumbs.db
+
+# Deney çıktıları (büyük ham veriler)
+experiments/raw/
