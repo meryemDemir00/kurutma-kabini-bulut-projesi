@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 
 const API_URL = import.meta.env.VITE_API_URL || "";
 
+// ASHRAE 55 ve ISO 13732-1 cilt konforu sinirlarina gore boy profilleri
 const PROFILLER = [
   { ad: "Kısa Boy", min: 100, max: 159, sicaklik: 45, fan: 50, aktifNozul: 2 },
-  { ad: "Orta Boy", min: 160, max: 179, sicaklik: 50, fan: 60, aktifNozul: 3 },
-  { ad: "Uzun Boy", min: 180, max: 220, sicaklik: 55, fan: 75, aktifNozul: 4 },
+  { ad: "Orta Boy", min: 160, max: 179, sicaklik: 48, fan: 60, aktifNozul: 3 },
+  { ad: "Uzun Boy", min: 180, max: 220, sicaklik: 50, fan: 75, aktifNozul: 4 },
 ];
 
 const GERI_SAYIM_SN = 5;
@@ -17,17 +18,20 @@ const DURUM_CONFIG = {
   ALARM: { etiket: "Durduruldu", sinif: "durum-alarm" },
 };
 
+// Girilen boy degerine uygun kabin profilini dondurur
 function profilBul(boyDegeri) {
   const boyNum = Number(boyDegeri);
   if (!boyNum) return null;
   return PROFILLER.find((p) => boyNum >= p.min && boyNum <= p.max) || null;
 }
 
-function KabinDijitalIkiz({ boy, profil, durum, sicaklik, fan }) {
+// Kabin kesitini ve aktif hava nozullarini cizen bilesen
+function KabinKesitGosterimi({ boy, profil, durum, sicaklik, fan }) {
   const iceride = durum === "GERI_SAYIM" || durum === "CALISIYOR" || durum === "ALARM";
   const calisiyor = durum === "CALISIYOR";
   const alarm = durum === "ALARM";
 
+  // Kullanici boyuna gore SVG icindeki insan figurunu olceklendir
   const boyNum = Math.min(220, Math.max(100, Number(boy) || 170));
   const olcek = 0.68 + ((boyNum - 100) / 120) * 0.34;
   const aktifNozulSayisi = profil ? profil.aktifNozul : 3;
@@ -35,7 +39,7 @@ function KabinDijitalIkiz({ boy, profil, durum, sicaklik, fan }) {
 
   return (
     <div className="dijital-ikiz-kutu">
-      <svg viewBox="0 0 340 255" width="100%" height="230" role="img" aria-label="Kurutma Kabini Kesit Simülasyonu">
+      <svg viewBox="0 0 340 255" width="100%" height="230" role="img" aria-label="Kurutma Kabini Kesiti">
         <defs>
           <linearGradient id="kabinIcGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={alarm ? "#fef2f2" : calisiyor ? "#fff7ed" : "#f8fafc"} />
@@ -47,6 +51,7 @@ function KabinDijitalIkiz({ boy, profil, durum, sicaklik, fan }) {
         <text x="18" y="242" fontSize="10" fill="#64748b">Giriş Alanı</text>
         <text x="155" y="242" fontSize="10" fill="#64748b">Kurutma Kabini (220 cm)</text>
 
+        {/* Kabin dis govdesi */}
         <rect
           x="115"
           y="24"
@@ -63,12 +68,14 @@ function KabinDijitalIkiz({ boy, profil, durum, sicaklik, fan }) {
           ÜST HAVA BESLEME (%{fan})
         </text>
 
+        {/* Kapi durumu: kisi icerideyse kapali, disaridaysa acik */}
         {iceride ? (
           <line x1="115" y1="36" x2="115" y2="224" stroke="#1e293b" strokeWidth="4" />
         ) : (
           <line x1="115" y1="36" x2="88" y2="48" stroke="#475569" strokeWidth="3" strokeDasharray="4 2" />
         )}
 
+        {/* Sag duvardaki 4 bolgeli hava ufleme nozullari */}
         {[0, 1, 2, 3].map((idx) => {
           const yPos = 192 - idx * 42;
           const aktif = idx < aktifNozulSayisi;
@@ -96,6 +103,7 @@ function KabinDijitalIkiz({ boy, profil, durum, sicaklik, fan }) {
           );
         })}
 
+        {/* Kullanici silueti */}
         <g
           style={{
             transform: `translate(${kisiX}px, 225px) scale(${olcek})`,
@@ -127,6 +135,7 @@ function KabinDijitalIkiz({ boy, profil, durum, sicaklik, fan }) {
   );
 }
 
+// Aktif oturuma ait sicaklik ve bagil nem degisimini cizen SVG grafigi
 function TelemetriGrafik({ gecmis }) {
   const sonOturumId = gecmis && gecmis.length > 0 ? gecmis[gecmis.length - 1].oturum_id : null;
   const veriler = gecmis ? gecmis.filter((d) => d.oturum_id === sonOturumId) : [];
@@ -151,6 +160,7 @@ function TelemetriGrafik({ gecmis }) {
   const sicakliklar = veriler.map((d) => Number(d.sicaklik));
   const nemler = veriler.map((d) => Number(d.bagil_nem));
 
+  // Olcum degerlerini grafik piksel koordinatina cevirir
   const getCoord = (val, i, minVal, maxVal) => {
     const x = padL + (i / (veriler.length - 1)) * plotW;
     const norm = Math.min(1, Math.max(0, (val - minVal) / (maxVal - minVal)));
@@ -158,7 +168,7 @@ function TelemetriGrafik({ gecmis }) {
     return [Number(x.toFixed(1)), Number(y.toFixed(1))];
   };
 
-  const sicaklikCoords = sicakliklar.map((v, i) => getCoord(v, i, 20, 65));
+  const sicaklikCoords = sicakliklar.map((v, i) => getCoord(v, i, 20, 60));
   const nemCoords = nemler.map((v, i) => getCoord(v, i, 0, 100));
 
   const toLine = (coords) => coords.map((p) => `${p[0]},${p[1]}`).join(" ");
@@ -209,8 +219,8 @@ function TelemetriGrafik({ gecmis }) {
         </defs>
 
         {[
-          { oran: 0, sEtiket: "65°C", nEtiket: "%100" },
-          { oran: 0.5, sEtiket: "42°C", nEtiket: "%50" },
+          { oran: 0, sEtiket: "60°C", nEtiket: "%100" },
+          { oran: 0.5, sEtiket: "40°C", nEtiket: "%50" },
           { oran: 1, sEtiket: "20°C", nEtiket: "%0" },
         ].map((satir, idx) => {
           const y = padT + plotH * satir.oran;
@@ -257,9 +267,9 @@ function TelemetriGrafik({ gecmis }) {
 
 export default function App() {
   const [boy, setBoy] = useState("");
-  const [hedefSicaklik, setHedefSicaklik] = useState(45);
-  const [sicaklik, setSicaklik] = useState(45);
-  const [fan, setFan] = useState(50);
+  const [hedefSicaklik, setHedefSicaklik] = useState(48);
+  const [sicaklik, setSicaklik] = useState(48);
+  const [fan, setFan] = useState(60);
   const [nem, setNem] = useState(80);
   const [guc, setGuc] = useState(0);
 
@@ -274,13 +284,14 @@ export default function App() {
 
   const profil = profilBul(boy);
 
+  // Backend API uzerinden canli telemetri ve gecmis oturumlari periyodik ceker
   useEffect(() => {
     let aktif = true;
 
     async function bulutVerisiCek() {
       try {
         const res = await fetch(`${API_URL}/api/durum`);
-        if (!res.ok) throw new Error("API erişim hatası");
+        if (!res.ok) throw new Error("API yanit vermedi");
         const data = await res.json();
 
         if (!aktif) return;
@@ -293,6 +304,13 @@ export default function App() {
 
         if (Array.isArray(data.oturum_gecmisi)) {
           setOturumlar(data.oturum_gecmisi);
+        }
+
+        // Hedef nem altina inince ingestor oturumu otomatik kapattiysa arayuzu de bekleme moduna al
+        if (durum === "CALISIYOR" && !data.aktif_oturum && sure > 4) {
+          setDurum("BEKLEME");
+          setGuc(0);
+          return;
         }
 
         if (data.son_telemetri && durum === "CALISIYOR") {
@@ -313,8 +331,9 @@ export default function App() {
       aktif = false;
       clearInterval(interval);
     };
-  }, [durum]);
+  }, [durum, sure]);
 
+  // Geri sayim ve aktif calisma suresi sayaci
   useEffect(() => {
     let timer;
 
@@ -342,6 +361,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [durum, geriSayim, sure]);
 
+  // FastAPI uzerinden MQTT broker'a kontrol komutu yollar
   async function mqttKomutGonder(komut, deger = null) {
     try {
       await fetch(`${API_URL}/api/komut`, {
@@ -350,7 +370,7 @@ export default function App() {
         body: JSON.stringify({ komut, deger }),
       });
     } catch {
-      // Ağ kesintisinde arayüz kilitlenmesini önle
+      // Baglanti koparsa arayuz donmasin
     }
   }
 
@@ -373,6 +393,11 @@ export default function App() {
     mqttKomutGonder("HEDEF_SICAKLIK", yeniDeger);
   }
 
+  function handleFanChange(yeniFan) {
+    setFan(yeniFan);
+    mqttKomutGonder("FAN_GUCU", yeniFan);
+  }
+
   async function handleKabinGiris() {
     if (!profil || durum === "ALARM") return;
     setGeriSayim(GERI_SAYIM_SN);
@@ -381,6 +406,7 @@ export default function App() {
 
     await mqttKomutGonder("RESET");
     await mqttKomutGonder("HEDEF_SICAKLIK", hedefSicaklik);
+    await mqttKomutGonder("FAN_GUCU", fan);
 
     try {
       await fetch(`${API_URL}/api/oturum`, {
@@ -393,7 +419,7 @@ export default function App() {
         }),
       });
     } catch {
-      // Çevrimdışı yedek çalışma
+      // API gecici olarak ulasilamazsa lokal sayac devam eder
     }
   }
 
@@ -402,7 +428,7 @@ export default function App() {
     try {
       await fetch(`${API_URL}/api/oturum/bitir`, { method: "POST" });
     } catch {
-      // Hata yoksay
+      // Oturum kapatma istegi basarisiz olursa yoksay
     }
   }
 
@@ -413,10 +439,49 @@ export default function App() {
   }
 
   async function handleSifirla() {
-    setHedefSicaklik(45);
-    setSicaklik(45);
+    setHedefSicaklik(48);
+    setSicaklik(48);
+    setFan(60);
     setDurum("BEKLEME");
     await mqttKomutGonder("RESET");
+  }
+
+  // Oturum gecmisini CSV dosyasi olarak indirir
+  function handleCsvIndir() {
+    if (!oturumlar || oturumlar.length === 0) return;
+    const basliklar = [
+      "Oturum ID",
+      "Baslangic",
+      "Profil",
+      "Hedef Sicaklik (C)",
+      "Ort. Sicaklik (C)",
+      "Son Nem (%)",
+      "Ort. Guc (W)",
+      "Toplam Enerji (Wh)",
+      "Ornek Sayisi",
+      "Durum",
+    ];
+    const satirlar = oturumlar.map((o) => [
+      o.oturum_id,
+      o.baslangic_zamani ? new Date(o.baslangic_zamani).toLocaleString("tr-TR") : "-",
+      `"${o.urun_adi}"`,
+      o.hedef_sicaklik,
+      o.ort_sicaklik,
+      o.son_nem,
+      o.ort_guc,
+      o.toplam_enerji_wh ?? 0,
+      o.ornek_sayisi,
+      o.durum,
+    ]);
+    const csvIcerik =
+      "\uFEFF" + [basliklar.join(";"), ...satirlar.map((s) => s.join(";"))].join("\n");
+    const blob = new Blob([csvIcerik], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `kurutma-kabini-rapor-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -444,7 +509,7 @@ export default function App() {
 
       {durum === "ALARM" && (
         <div className="alarm-banner">
-          <span>Kabin durduruldu.</span>
+          <span>Kabin durduruldu (Güvenlik kilidi / Acil durdurma).</span>
           <button className="btn-sifirla" onClick={handleSifirla}>
             Sıfırla
           </button>
@@ -486,13 +551,13 @@ export default function App() {
 
             <div className="parametre-slider-grup">
               <div className="slider-etiket">
-                <span>Hedef Sıcaklık</span>
+                <span>Hedef Sıcaklık (Maks. 54°C - ISO 13732-1)</span>
                 <strong>{hedefSicaklik} °C</strong>
               </div>
               <input
                 type="range"
-                min="30"
-                max="60"
+                min="35"
+                max="54"
                 value={hedefSicaklik}
                 onChange={(e) => handleHedefSicaklikChange(Number(e.target.value))}
                 disabled={durum === "ALARM"}
@@ -507,7 +572,7 @@ export default function App() {
                 min="20"
                 max="100"
                 value={fan}
-                onChange={(e) => setFan(Number(e.target.value))}
+                onChange={(e) => handleFanChange(Number(e.target.value))}
                 disabled={durum === "ALARM"}
               />
             </div>
@@ -522,7 +587,7 @@ export default function App() {
             </span>
           </div>
           <div className="card-body">
-            <KabinDijitalIkiz
+            <KabinKesitGosterimi
               boy={boy}
               profil={profil}
               durum={durum}
@@ -615,7 +680,26 @@ export default function App() {
       <div className="panel-card" style={{ marginTop: "20px" }}>
         <div className="card-header">
           <h3>Veritabanı Oturum Kayıtları</h3>
-          <span className="kayit-sayac">{oturumlar.length} oturum</span>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <span className="kayit-sayac">{oturumlar.length} oturum</span>
+            {oturumlar.length > 0 && (
+              <button
+                type="button"
+                onClick={handleCsvIndir}
+                style={{
+                  padding: "4px 10px",
+                  fontSize: "12px",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  background: "#f8fafc",
+                  color: "#334155",
+                  cursor: "pointer",
+                }}
+              >
+                CSV İndir
+              </button>
+            )}
+          </div>
         </div>
         <div className="card-body">
           {oturumlar.length === 0 ? (
@@ -632,6 +716,7 @@ export default function App() {
                     <th>Ort. Sıcaklık</th>
                     <th>Son Nem</th>
                     <th>Ort. Güç</th>
+                    <th>Enerji</th>
                     <th>Örnek</th>
                     <th>Durum</th>
                   </tr>
@@ -650,6 +735,7 @@ export default function App() {
                       <td>{o.ort_sicaklik} °C</td>
                       <td>%{o.son_nem}</td>
                       <td>{o.ort_guc} W</td>
+                      <td>{o.toplam_enerji_wh ?? 0} Wh</td>
                       <td>{o.ornek_sayisi}</td>
                       <td>{o.durum}</td>
                     </tr>
