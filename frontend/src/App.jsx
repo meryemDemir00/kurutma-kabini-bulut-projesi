@@ -123,12 +123,12 @@ function KabinKesitGosterimi({ boy, profil, durum, sicaklik, fan }) {
 
         <text x="195" y="46" textAnchor="middle" fontSize="11" fontWeight="600" fill="#475569">
           {alarm
-            ? "ACİL DURDURMA - AKIÅ KESİLDİ"
+            ? "ACİL DURDURMA - AKIŞ KESİLDİ"
             : calisiyor
             ? `AKTİF KURUTMA (${sicaklik} °C)`
             : iceride
             ? "KABİN HAZIRLANIYOR..."
-            : "KABİN BOÅ"}
+            : "KABİN BOŞ"}
         </text>
       </svg>
     </div>
@@ -259,7 +259,7 @@ function TelemetriGrafik({ gecmis }) {
 
         <text x={padL} y={h - 6} textAnchor="start" fontSize="10" fill="#64748b">Başlangıç</text>
         <text x={padL + plotW / 2} y={h - 6} textAnchor="middle" fontSize="10" fill="#64748b">Zaman Akışı (2 sn / örnek)</text>
-        <text x={w - padR} y={h - 6} textAnchor="end" fontSize="10" fill="#64748b">Åimdi</text>
+        <text x={w - padR} y={h - 6} textAnchor="end" fontSize="10" fill="#64748b">Şimdi</text>
       </svg>
     </div>
   );
