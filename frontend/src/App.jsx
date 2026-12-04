@@ -459,8 +459,6 @@ export default function App() {
       "Ort. Sicaklik (C)",
       "Son Nem (%)",
       "Ort. Guc (W)",
-      "Toplam Enerji (Wh)",
-      "Ornek Sayisi",
       "Durum",
     ];
     const satirlar = oturumlar.map((o) => [
@@ -471,8 +469,6 @@ export default function App() {
       fmt(o.ort_sicaklik),
       fmt(o.son_nem),
       fmt(o.ort_guc),
-      fmt(o.toplam_enerji_wh),
-      o.ornek_sayisi,
       o.durum,
     ]);
     const csvIcerik =
@@ -718,8 +714,6 @@ export default function App() {
                     <th>Ort. Sıcaklık</th>
                     <th>Son Nem</th>
                     <th>Ort. Güç</th>
-                    <th>Enerji</th>
-                    <th>Örnek</th>
                     <th>Durum</th>
                   </tr>
                 </thead>
@@ -737,8 +731,6 @@ export default function App() {
                       <td>{o.ort_sicaklik} °C</td>
                       <td>%{o.son_nem}</td>
                       <td>{o.ort_guc} W</td>
-                      <td>{o.toplam_enerji_wh ?? 0} Wh</td>
-                      <td>{o.ornek_sayisi}</td>
                       <td>{o.durum}</td>
                     </tr>
                   ))}
