@@ -342,6 +342,17 @@ export default function App() {
         if (geriSayim <= 1) {
           setDurum("CALISIYOR");
           setSure(0);
+          if (profil) {
+            fetch(`${API_URL}/api/oturum`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                urun_adi: `${profil.ad} (${boy} cm)`,
+                hedef_sicaklik: hedefSicaklik,
+                hedef_nem: 20.0,
+              }),
+            }).catch(() => {});
+          }
         } else {
           setGeriSayim((prev) => prev - 1);
         }
@@ -436,6 +447,11 @@ export default function App() {
     setDurum("ALARM");
     setGuc(0);
     await mqttKomutGonder("ESTOP");
+    try {
+      await fetch(`${API_URL}/api/oturum/bitir`, { method: "POST" });
+    } catch {
+      // Hata yoksay
+    }
   }
 
   async function handleSifirla() {
