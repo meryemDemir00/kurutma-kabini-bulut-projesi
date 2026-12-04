@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://13.50.15.130:8000";
+const API_URL = import.meta.env.VITE_API_URL || "";
 
 const PROFILLER = [
   { ad: "Kısa Boy", min: 100, max: 159, sicaklik: 45, fan: 50, aktifNozul: 2 },
