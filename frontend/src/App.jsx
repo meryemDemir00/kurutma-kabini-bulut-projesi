@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 
 const API_URL = import.meta.env.VITE_API_URL || "";
 
 // ASHRAE 55 ve ISO 13732-1 cilt konforu sinirlarina gore boy profilleri
 const PROFILLER = [
-  { ad: "Kısa Boy", min: 100, max: 159, sicaklik: 45, fan: 50, aktifNozul: 2 },
+  { ad: "KÄ±sa Boy", min: 100, max: 159, sicaklik: 45, fan: 50, aktifNozul: 2 },
   { ad: "Orta Boy", min: 160, max: 179, sicaklik: 48, fan: 60, aktifNozul: 3 },
   { ad: "Uzun Boy", min: 180, max: 220, sicaklik: 50, fan: 75, aktifNozul: 4 },
 ];
@@ -13,8 +13,8 @@ const GERI_SAYIM_SN = 5;
 
 const DURUM_CONFIG = {
   BEKLEME: { etiket: "Beklemede", sinif: "durum-bekleme" },
-  GERI_SAYIM: { etiket: "Başlatılıyor", sinif: "durum-gerisayim" },
-  CALISIYOR: { etiket: "Çalışıyor", sinif: "durum-calisiyor" },
+  GERI_SAYIM: { etiket: "BaÅŸlatÄ±lÄ±yor", sinif: "durum-gerisayim" },
+  CALISIYOR: { etiket: "Ã‡alÄ±ÅŸÄ±yor", sinif: "durum-calisiyor" },
   ALARM: { etiket: "Durduruldu", sinif: "durum-alarm" },
 };
 
@@ -48,7 +48,7 @@ function KabinKesitGosterimi({ boy, profil, durum, sicaklik, fan }) {
         </defs>
 
         <line x1="12" y1="226" x2="328" y2="226" stroke="#cbd5e1" strokeWidth="2" />
-        <text x="18" y="242" fontSize="10" fill="#64748b">Giriş Alanı</text>
+        <text x="18" y="242" fontSize="10" fill="#64748b">GiriÅŸ AlanÄ±</text>
         <text x="155" y="242" fontSize="10" fill="#64748b">Kurutma Kabini (220 cm)</text>
 
         {/* Kabin dis govdesi */}
@@ -65,7 +65,7 @@ function KabinKesitGosterimi({ boy, profil, durum, sicaklik, fan }) {
 
         <rect x="125" y="14" width="155" height="14" rx="3" fill="#334155" />
         <text x="202" y="24" textAnchor="middle" fontSize="9" fill="#f8fafc">
-          ÜST HAVA BESLEME (%{fan})
+          ÃœST HAVA BESLEME (%{fan})
         </text>
 
         {/* Kapi durumu: kisi icerideyse kapali, disaridaysa acik */}
@@ -123,12 +123,12 @@ function KabinKesitGosterimi({ boy, profil, durum, sicaklik, fan }) {
 
         <text x="195" y="46" textAnchor="middle" fontSize="11" fontWeight="600" fill="#475569">
           {alarm
-            ? "ACİL DURDURMA - AKIŞ KESİLDİ"
+            ? "ACÄ°L DURDURMA - AKIÅ KESÄ°LDÄ°"
             : calisiyor
-            ? `AKTİF KURUTMA (${sicaklik} °C)`
+            ? `AKTÄ°F KURUTMA (${sicaklik} Â°C)`
             : iceride
-            ? "KABİN HAZIRLANIYOR..."
-            : "KABİN BOŞ"}
+            ? "KABÄ°N HAZIRLANIYOR..."
+            : "KABÄ°N BOÅ"}
         </text>
       </svg>
     </div>
@@ -143,7 +143,7 @@ function TelemetriGrafik({ gecmis }) {
   if (veriler.length < 2) {
     return (
       <div className="tablo-bos-mesaj">
-        Yeni oturum telemetrisi toplanıyor...
+        Yeni oturum telemetrisi toplanÄ±yor...
       </div>
     );
   }
@@ -194,15 +194,15 @@ function TelemetriGrafik({ gecmis }) {
         <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontWeight: 500 }}>
             <span style={{ width: 10, height: 10, borderRadius: 2, background: "#ea580c", display: "inline-block" }} />
-            Sıcaklık (°C)
+            SÄ±caklÄ±k (Â°C)
           </span>
           <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontWeight: 500 }}>
             <span style={{ width: 10, height: 10, borderRadius: 2, background: "#0284c7", display: "inline-block" }} />
-            Bağıl Nem (%RH)
+            BaÄŸÄ±l Nem (%RH)
           </span>
         </div>
         <span style={{ fontSize: "12px", color: "#64748b" }}>
-          Oturum #{sonOturumId} ({veriler.length} örnek)
+          Oturum #{sonOturumId} ({veriler.length} Ã¶rnek)
         </span>
       </div>
 
@@ -219,9 +219,9 @@ function TelemetriGrafik({ gecmis }) {
         </defs>
 
         {[
-          { oran: 0, sEtiket: "60°C", nEtiket: "%100" },
-          { oran: 0.5, sEtiket: "40°C", nEtiket: "%50" },
-          { oran: 1, sEtiket: "20°C", nEtiket: "%0" },
+          { oran: 0, sEtiket: "60Â°C", nEtiket: "%100" },
+          { oran: 0.5, sEtiket: "40Â°C", nEtiket: "%50" },
+          { oran: 1, sEtiket: "20Â°C", nEtiket: "%0" },
         ].map((satir, idx) => {
           const y = padT + plotH * satir.oran;
           return (
@@ -257,9 +257,9 @@ function TelemetriGrafik({ gecmis }) {
         <circle cx={sonNem[0]} cy={sonNem[1]} r="4" fill="#0284c7" stroke="#ffffff" strokeWidth="1.5" />
         <circle cx={sonSicaklik[0]} cy={sonSicaklik[1]} r="4.5" fill="#ea580c" stroke="#ffffff" strokeWidth="1.5" />
 
-        <text x={padL} y={h - 6} textAnchor="start" fontSize="10" fill="#64748b">Başlangıç</text>
-        <text x={padL + plotW / 2} y={h - 6} textAnchor="middle" fontSize="10" fill="#64748b">Zaman Akışı (2 sn / örnek)</text>
-        <text x={w - padR} y={h - 6} textAnchor="end" fontSize="10" fill="#64748b">Şimdi</text>
+        <text x={padL} y={h - 6} textAnchor="start" fontSize="10" fill="#64748b">BaÅŸlangÄ±Ã§</text>
+        <text x={padL + plotW / 2} y={h - 6} textAnchor="middle" fontSize="10" fill="#64748b">Zaman AkÄ±ÅŸÄ± (2 sn / Ã¶rnek)</text>
+        <text x={w - padR} y={h - 6} textAnchor="end" fontSize="10" fill="#64748b">Åimdi</text>
       </svg>
     </div>
   );
@@ -447,8 +447,10 @@ export default function App() {
   }
 
   // Oturum gecmisini CSV dosyasi olarak indirir
+ // Oturum gecmisini Turkce Excel uyumlu CSV dosyasi olarak indirir
   function handleCsvIndir() {
     if (!oturumlar || oturumlar.length === 0) return;
+    const fmt = (val) => String(val ?? 0).replace(".", ",");
     const basliklar = [
       "Oturum ID",
       "Baslangic",
@@ -465,11 +467,11 @@ export default function App() {
       o.oturum_id,
       o.baslangic_zamani ? new Date(o.baslangic_zamani).toLocaleString("tr-TR") : "-",
       `"${o.urun_adi}"`,
-      o.hedef_sicaklik,
-      o.ort_sicaklik,
-      o.son_nem,
-      o.ort_guc,
-      o.toplam_enerji_wh ?? 0,
+      fmt(o.hedef_sicaklik),
+      fmt(o.ort_sicaklik),
+      fmt(o.son_nem),
+      fmt(o.ort_guc),
+      fmt(o.toplam_enerji_wh),
       o.ornek_sayisi,
       o.durum,
     ]);
@@ -509,9 +511,9 @@ export default function App() {
 
       {durum === "ALARM" && (
         <div className="alarm-banner">
-          <span>Kabin durduruldu (Güvenlik kilidi / Acil durdurma).</span>
+          <span>Kabin durduruldu (GÃ¼venlik kilidi / Acil durdurma).</span>
           <button className="btn-sifirla" onClick={handleSifirla}>
-            Sıfırla
+            SÄ±fÄ±rla
           </button>
         </div>
       )}
@@ -519,11 +521,11 @@ export default function App() {
       <div className="dashboard-grid">
         <div className="panel-card">
           <div className="card-header">
-            <h3>Kabin Ayarları</h3>
+            <h3>Kabin AyarlarÄ±</h3>
           </div>
           <div className="card-body">
             <div className="form-group">
-              <label htmlFor="boyInput">Kullanıcı Boyu (cm)</label>
+              <label htmlFor="boyInput">KullanÄ±cÄ± Boyu (cm)</label>
               <input
                 id="boyInput"
                 type="number"
@@ -531,7 +533,7 @@ export default function App() {
                 max="220"
                 value={boy}
                 onChange={handleBoyChange}
-                placeholder="Örn: 175"
+                placeholder="Ã–rn: 175"
                 disabled={durum === "CALISIYOR" || durum === "ALARM"}
               />
             </div>
@@ -541,18 +543,18 @@ export default function App() {
                 <>
                   <div className="profil-baslik">{profil.ad}</div>
                   <div className="profil-detay">
-                    Önerilen: {profil.sicaklik}°C | %{profil.fan} Fan | {profil.aktifNozul} Aktif Nozul
+                    Ã–nerilen: {profil.sicaklik}Â°C | %{profil.fan} Fan | {profil.aktifNozul} Aktif Nozul
                   </div>
                 </>
               ) : (
-                <div className="profil-bos">Boy bilgisi girildiğinde profil otomatik seçilir.</div>
+                <div className="profil-bos">Boy bilgisi girildiÄŸinde profil otomatik seÃ§ilir.</div>
               )}
             </div>
 
             <div className="parametre-slider-grup">
               <div className="slider-etiket">
-                <span>Hedef Sıcaklık (Maks. 54°C - ISO 13732-1)</span>
-                <strong>{hedefSicaklik} °C</strong>
+                <span>Hedef SÄ±caklÄ±k (Maks. 54Â°C - ISO 13732-1)</span>
+                <strong>{hedefSicaklik} Â°C</strong>
               </div>
               <input
                 type="range"
@@ -564,7 +566,7 @@ export default function App() {
               />
 
               <div className="slider-etiket" style={{ marginTop: "14px" }}>
-                <span>Fan Gücü</span>
+                <span>Fan GÃ¼cÃ¼</span>
                 <strong>%{fan}</strong>
               </div>
               <input
@@ -581,9 +583,9 @@ export default function App() {
 
         <div className="panel-card">
           <div className="card-header">
-            <h3>Kabin Fiziksel Durum Simülasyonu</h3>
+            <h3>Kabin Fiziksel Durum SimÃ¼lasyonu</h3>
             <span className="kayit-sayac">
-              {profil ? `${profil.aktifNozul}/4 Bölge` : "Otomatik Yükseklik"}
+              {profil ? `${profil.aktifNozul}/4 BÃ¶lge` : "Otomatik YÃ¼kseklik"}
             </span>
           </div>
           <div className="card-body">
@@ -601,13 +603,13 @@ export default function App() {
       <div className="dashboard-grid" style={{ marginTop: "20px" }}>
         <div className="panel-card">
           <div className="card-header">
-            <h3>Canlı Durum</h3>
+            <h3>CanlÄ± Durum</h3>
           </div>
           <div className="card-body">
             <div className="telemetri-metrikler">
               <div className="metrik-kutu">
-                <span className="metrik-baslik">Sıcaklık</span>
-                <span className="metrik-deger">{sicaklik} <small>°C</small></span>
+                <span className="metrik-baslik">SÄ±caklÄ±k</span>
+                <span className="metrik-deger">{sicaklik} <small>Â°C</small></span>
               </div>
               <div className="metrik-kutu">
                 <span className="metrik-baslik">Nem</span>
@@ -618,11 +620,11 @@ export default function App() {
                 <span className="metrik-deger">%{fan}</span>
               </div>
               <div className="metrik-kutu">
-                <span className="metrik-baslik">Güç</span>
+                <span className="metrik-baslik">GÃ¼Ã§</span>
                 <span className="metrik-deger">{guc} <small>W</small></span>
               </div>
               <div className="metrik-kutu" style={{ gridColumn: "span 2" }}>
-                <span className="metrik-baslik">Süre</span>
+                <span className="metrik-baslik">SÃ¼re</span>
                 <span className="metrik-deger">{sure} <small>sn</small></span>
               </div>
             </div>
@@ -630,12 +632,12 @@ export default function App() {
             <div className="durum-aciklama-alani">
               {durum === "BEKLEME" && <span>Kabin beklemede.</span>}
               {durum === "GERI_SAYIM" && (
-                <span className="durum-uyari">Başlamaya {geriSayim} saniye...</span>
+                <span className="durum-uyari">BaÅŸlamaya {geriSayim} saniye...</span>
               )}
               {durum === "CALISIYOR" && (
-                <span className="durum-aktif">Kurutma işlemi yapılıyor.</span>
+                <span className="durum-aktif">Kurutma iÅŸlemi yapÄ±lÄ±yor.</span>
               )}
-              {durum === "ALARM" && <span className="durum-hata">İşlem durduruldu.</span>}
+              {durum === "ALARM" && <span className="durum-hata">Ä°ÅŸlem durduruldu.</span>}
             </div>
 
             <div className="buton-grubu">
@@ -645,7 +647,7 @@ export default function App() {
                 onClick={handleKabinGiris}
                 disabled={!profil || durum !== "BEKLEME"}
               >
-                Kişi Girdi
+                KiÅŸi Girdi
               </button>
               <button
                 type="button"
@@ -653,7 +655,7 @@ export default function App() {
                 onClick={handleKabinCikis}
                 disabled={durum !== "CALISIYOR"}
               >
-                Kişi Çıktı
+                KiÅŸi Ã‡Ä±ktÄ±
               </button>
               <button
                 type="button"
@@ -669,7 +671,7 @@ export default function App() {
 
         <div className="panel-card">
           <div className="card-header">
-            <h3>Sıcaklık ve Bağıl Nem Eğrisi</h3>
+            <h3>SÄ±caklÄ±k ve BaÄŸÄ±l Nem EÄŸrisi</h3>
           </div>
           <div className="card-body">
             <TelemetriGrafik gecmis={gecmisTelemetri} />
@@ -679,7 +681,7 @@ export default function App() {
 
       <div className="panel-card" style={{ marginTop: "20px" }}>
         <div className="card-header">
-          <h3>Veritabanı Oturum Kayıtları</h3>
+          <h3>VeritabanÄ± Oturum KayÄ±tlarÄ±</h3>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <span className="kayit-sayac">{oturumlar.length} oturum</span>
             {oturumlar.length > 0 && (
@@ -696,28 +698,28 @@ export default function App() {
                   cursor: "pointer",
                 }}
               >
-                CSV İndir
+                CSV Ä°ndir
               </button>
             )}
           </div>
         </div>
         <div className="card-body">
           {oturumlar.length === 0 ? (
-            <div className="tablo-bos-mesaj">Kayıtlı oturum bulunmuyor.</div>
+            <div className="tablo-bos-mesaj">KayÄ±tlÄ± oturum bulunmuyor.</div>
           ) : (
             <div className="tablo-sarmalayici">
               <table className="veri-tablosu">
                 <thead>
                   <tr>
                     <th>Oturum ID</th>
-                    <th>Başlangıç</th>
-                    <th>Profil / Kullanıcı</th>
+                    <th>BaÅŸlangÄ±Ã§</th>
+                    <th>Profil / KullanÄ±cÄ±</th>
                     <th>Hedef</th>
-                    <th>Ort. Sıcaklık</th>
+                    <th>Ort. SÄ±caklÄ±k</th>
                     <th>Son Nem</th>
-                    <th>Ort. Güç</th>
+                    <th>Ort. GÃ¼Ã§</th>
                     <th>Enerji</th>
-                    <th>Örnek</th>
+                    <th>Ã–rnek</th>
                     <th>Durum</th>
                   </tr>
                 </thead>
@@ -731,8 +733,8 @@ export default function App() {
                           : "-"}
                       </td>
                       <td>{o.urun_adi}</td>
-                      <td>{o.hedef_sicaklik} °C</td>
-                      <td>{o.ort_sicaklik} °C</td>
+                      <td>{o.hedef_sicaklik} Â°C</td>
+                      <td>{o.ort_sicaklik} Â°C</td>
                       <td>%{o.son_nem}</td>
                       <td>{o.ort_guc} W</td>
                       <td>{o.toplam_enerji_wh ?? 0} Wh</td>
