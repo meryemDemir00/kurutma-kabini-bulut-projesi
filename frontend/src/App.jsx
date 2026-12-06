@@ -1,5 +1,4 @@
-﻿cat << 'EOF' > ~/kurutma-kabini-bulut-projesi/frontend/src/App.jsx
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const API_URL = import.meta.env.VITE_API_URL || "";
 
@@ -10,9 +9,9 @@ const PROFILLER = [
 ];
 
 const GERI_SAYIM_SN = 5;
+const HIZMET_BEDELI_TL = 1.5;
+const DAKIKA_BEDELI_TL = 0.35;
 const BIRIM_KWH_FIYAT = 4.5;
-// Kısa oturumlarda tutarın 0.00 ₺ görünmemesi için gösterim çarpanı (1 TL / kWh bazında demo ölçeği)
-const DEMO_UCRET_KATSAYISI = 1000;
 
 const DURUM_CONFIG = {
   BEKLEME: { etiket: "Beklemede", sinif: "durum-bekleme" },
@@ -27,6 +26,13 @@ function sureBicimlendir(saniye) {
   const sn = top % 60;
   if (dk > 0) return `${dk} dk ${sn} sn (${top} sn)`;
   return `${sn} sn`;
+}
+
+function tlBicimlendir(tutar) {
+  return new Intl.NumberFormat("tr-TR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(tutar) || 0);
 }
 
 function profilBul(boyDegeri) {
@@ -282,13 +288,19 @@ export default function App() {
   const [durum, setDurum] = useState("BEKLEME");
   const [geriSayim, setGeriSayim] = useState(GERI_SAYIM_SN);
   const [sure, setSure] = useState(0);
+  const sureRef = useRef(0);
   const [gucOrnekleri, setGucOrnekleri] = useState([]);
   const [oturumlar, setOturumlar] = useState([]);
 
-  const [odemeEkrani, setOdemeEkrani] = useState(null);
   const [odemeOzeti, setOdemeOzeti] = useState(null);
+  const [odemeAsamasi, setOdemeAsamasi] = useState("ozet");
+  const [odemeYontemi, setOdemeYontemi] = useState("Kart");
 
   const profil = profilBul(boy);
+
+  useEffect(() => {
+    sureRef.current = sure;
+  }, [sure]);
 
   useEffect(() => {
     let aktif = true;
@@ -314,7 +326,7 @@ export default function App() {
           setOturumlar(temizOturumlar);
         }
 
-        if (durum === "CALISIYOR" && !data.aktif_oturum && sure > 4) {
+        if (durum === "CALISIYOR" && !data.aktif_oturum && sureRef.current > 4) {
           setDurum("BEKLEME");
           setGuc(0);
           return;
@@ -340,35 +352,31 @@ export default function App() {
       aktif = false;
       clearInterval(interval);
     };
-  }, [durum, sure]);
+  }, [durum]);
 
   useEffect(() => {
-    let timer;
+    if (durum !== "GERI_SAYIM") return undefined;
 
-    if (durum === "GERI_SAYIM") {
-      timer = setTimeout(() => {
-        if (geriSayim <= 1) {
-          setDurum("CALISIYOR");
-          setSure(0);
-          setGucOrnekleri([]);
-        } else {
-          setGeriSayim((prev) => prev - 1);
-        }
-      }, 1000);
-    }
-
-    if (durum === "CALISIYOR") {
-      timer = setTimeout(() => {
-        setSure((prev) => prev + 1);
-      }, 1000);
-    }
-
-    if (durum === "BEKLEME" || durum === "ALARM") {
-      setGuc(0);
-    }
+    const timer = setTimeout(() => {
+      if (geriSayim <= 1) {
+        setDurum("CALISIYOR");
+        setSure(0);
+        setGucOrnekleri([]);
+        mqttKomutGonder("KURUTMA_BASLAT");
+      } else {
+        setGeriSayim((prev) => prev - 1);
+      }
+    }, 1000);
 
     return () => clearTimeout(timer);
   }, [durum, geriSayim]);
+
+  useEffect(() => {
+    if (durum !== "CALISIYOR") return undefined;
+
+    const timer = setTimeout(() => setSure((prev) => prev + 1), 1000);
+    return () => clearTimeout(timer);
+  }, [durum, sure]);
 
   async function mqttKomutGonder(komut, deger = null) {
     try {
@@ -408,8 +416,8 @@ export default function App() {
 
   async function handleKabinGiris() {
     if (!profil || durum === "ALARM") return;
-    setOdemeEkrani(null);
     setOdemeOzeti(null);
+    setOdemeAsamasi("ozet");
     setGeriSayim(GERI_SAYIM_SN);
     setSure(0);
     setGucOrnekleri([]);
@@ -443,15 +451,21 @@ export default function App() {
         ? guc
         : 420;
     const enerjiKwh = (ortGucW * (sureSn / 3600)) / 1000;
-    const hesaplananTl =
-      1.5 + sureSn * 0.35 + (ortGucW / 100) * (sureSn / 10) * 0.25;
+    const ucretlendirilenDakika = Math.max(1, Math.ceil(sureSn / 60));
+    const enerjiBedeliTl = enerjiKwh * BIRIM_KWH_FIYAT;
+    const kullanimBedeliTl = ucretlendirilenDakika * DAKIKA_BEDELI_TL;
+    const hesaplananTl = HIZMET_BEDELI_TL + kullanimBedeliTl + enerjiBedeliTl;
 
     return {
       profilAdi: profil ? `${profil.ad} (${boy} cm)` : "Standart Kabin",
       sureSn,
       sureEtiket: sureBicimlendir(sureSn),
       ortGucW: ortGucW.toFixed(1),
-      enerjiKwh: enerjiKwh.toFixed(5),
+      enerjiKwh: enerjiKwh.toFixed(4),
+      hizmetBedeliTl: HIZMET_BEDELI_TL.toFixed(2),
+      kullanimBedeliTl: kullanimBedeliTl.toFixed(2),
+      enerjiBedeliTl: enerjiBedeliTl.toFixed(2),
+      ucretlendirilenDakika,
       tutarTl: hesaplananTl.toFixed(2),
     };
   }
@@ -459,21 +473,40 @@ export default function App() {
   async function handleKabinCikis() {
     const ozet = odemeOzetiHazirla();
     setDurum("BEKLEME");
+    setGuc(0);
+    await mqttKomutGonder("KURUTMA_DURDUR");
     setOdemeOzeti(ozet);
-    setOdemeEkrani("OZET");
+    setOdemeAsamasi("ozet");
     try {
-      await fetch(`${API_URL}/api/oturum/bitir`, { method: "POST" });
+      await fetch(`${API_URL}/api/oturum/bitir`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ucret_tl: Number(ozet.tutarTl) }),
+      });
     } catch {
       // Oturum kapatma istegi basarisiz olursa yoksay
     }
   }
 
-  function handleOdemeYap() {
-    setOdemeEkrani("ODENDI");
+  function handleOzetKapat() {
+    setOdemeAsamasi("odeme");
   }
 
-  function handleOdemeEkraniniKapat() {
-    setOdemeEkrani(null);
+  async function handleOdemeTamamla() {
+    setOdemeOzeti(null);
+    setOdemeAsamasi("ozet");
+    setOdemeYontemi("Kart");
+    setBoy("");
+    setHedefSicaklik(48);
+    setSicaklik(48);
+    setFan(60);
+    setNem(80);
+    setGuc(0);
+    setGucOrnekleri([]);
+    setGeriSayim(GERI_SAYIM_SN);
+    setSure(0);
+    setDurum("BEKLEME");
+    await mqttKomutGonder("RESET");
   }
 
   async function handleDurdur() {
@@ -492,6 +525,7 @@ export default function App() {
     setSicaklik(48);
     setFan(60);
     setDurum("BEKLEME");
+    setGuc(0);
     await mqttKomutGonder("RESET");
   }
 
@@ -504,7 +538,7 @@ export default function App() {
       "Profil",
       "Hedef Sicaklik (C)",
       "Ort. Sicaklik (C)",
-      "Son Nem (%)",
+      "Ortalama Nem (%)",
       "Ort. Guc (W)",
       "Ucret (TL)",
       "Durum",
@@ -515,7 +549,7 @@ export default function App() {
       `"${o.urun_adi}"`,
       fmt(o.hedef_sicaklik),
       fmt(o.ort_sicaklik),
-      fmt(o.son_nem),
+      fmt(o.ort_nem),
       fmt(o.ort_guc),
       fmt(Number(o.ucret_tl ?? 0).toFixed(2)),
       o.durum,
@@ -533,7 +567,7 @@ export default function App() {
 
   return (
     <div className="panel-container">
-      {odemeEkrani && odemeOzeti && (
+      {odemeOzeti && (
         <div
           style={{
             position: "fixed",
@@ -557,9 +591,10 @@ export default function App() {
               color: "#0f172a",
             }}
           >
-            {odemeEkrani === "OZET" ? (
-              <>
-                <h2 style={{ margin: "0 0 6px 0", fontSize: "20px" }}>Oturum Özeti ve Ücret</h2>
+            <>
+              {odemeAsamasi === "ozet" ? (
+                <>
+              <h2 style={{ margin: "0 0 6px 0", fontSize: "20px" }}>Oturum Özeti</h2>
                 <p style={{ margin: "0 0 18px 0", fontSize: "13px", color: "#64748b" }}>
                   {odemeOzeti.profilAdi}
                 </p>
@@ -574,19 +609,31 @@ export default function App() {
                     <strong>{odemeOzeti.ortGucW} W</strong>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span>Tahmini Enerji</span>
+                    <span>Enerji Tüketimi</span>
                     <strong>{odemeOzeti.enerjiKwh} kWh</strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <span>Hizmet Bedeli</span>
+                    <strong>{tlBicimlendir(odemeOzeti.hizmetBedeliTl)} ₺</strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <span>Kullanım Bedeli ({odemeOzeti.ucretlendirilenDakika} dk)</span>
+                    <strong>{tlBicimlendir(odemeOzeti.kullanimBedeliTl)} ₺</strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <span>Enerji Bedeli</span>
+                    <strong>{tlBicimlendir(odemeOzeti.enerjiBedeliTl)} ₺</strong>
                   </div>
                   <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", margin: "4px 0" }} />
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "17px" }}>
-                    <span>Ödenecek Tutar</span>
-                    <strong>{odemeOzeti.tutarTl} ₺</strong>
+                    <span>Toplam Tutar</span>
+                    <strong>{tlBicimlendir(odemeOzeti.tutarTl)} ₺</strong>
                   </div>
                 </div>
 
                 <button
                   type="button"
-                  onClick={handleOdemeYap}
+                  onClick={handleOzetKapat}
                   style={{
                     width: "100%",
                     padding: "12px 16px",
@@ -599,49 +646,47 @@ export default function App() {
                     cursor: "pointer",
                   }}
                 >
-                  Ödeme Yap
+                  Ödemeye Geç
                 </button>
-              </>
-            ) : (
-              <div style={{ textAlign: "center" }}>
-                <h2 style={{ margin: "0 0 8px 0", fontSize: "22px", color: "#059669" }}>
-                  Ödeme Yapıldı
-                </h2>
-                <p style={{ margin: "0 0 16px 0", fontSize: "14px", color: "#334155" }}>
-                  <strong>{odemeOzeti.tutarTl} ₺</strong> tutarındaki oturum ödemeniz alındı.
-                </p>
-                <div
-                  style={{
-                    background: "#f8fafc",
-                    borderRadius: "8px",
-                    padding: "12px",
-                    fontSize: "13px",
-                    color: "#475569",
-                    marginBottom: "18px",
-                  }}
-                >
-                  Süre: {odemeOzeti.sureEtiket} · Ortalama Güç: {odemeOzeti.ortGucW} W · Enerji:{" "}
-                  {odemeOzeti.enerjiKwh} kWh
-                </div>
-                <button
-                  type="button"
-                  onClick={handleOdemeEkraniniKapat}
-                  style={{
-                    width: "100%",
-                    padding: "10px 14px",
-                    fontSize: "14px",
-                    fontWeight: 600,
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                    background: "#ffffff",
-                    color: "#0f172a",
-                    cursor: "pointer",
-                  }}
-                >
-                  Tamam
-                </button>
-              </div>
-            )}
+                </>
+              ) : (
+                <>
+                  <h2 style={{ margin: "0 0 6px 0", fontSize: "20px" }}>Ödeme</h2>
+                  <p style={{ margin: "0 0 18px 0", fontSize: "13px", color: "#64748b" }}>
+                    Oturum tutarı: <strong>{tlBicimlendir(odemeOzeti.tutarTl)} ₺</strong>
+                  </p>
+                  <label htmlFor="odemeYontemi" style={{ display: "block", marginBottom: "8px", fontSize: "14px", fontWeight: 600 }}>
+                    Ödeme yöntemi
+                  </label>
+                  <select
+                    id="odemeYontemi"
+                    value={odemeYontemi}
+                    onChange={(e) => setOdemeYontemi(e.target.value)}
+                    style={{ width: "100%", padding: "11px", marginBottom: "14px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#fff", fontSize: "15px" }}
+                  >
+                    <option value="Kart">Kart</option>
+                    <option value="Nakit">Nakit</option>
+                  </select>
+                  <p style={{ margin: "0 0 18px 0", fontSize: "12px", lineHeight: 1.5, color: "#64748b" }}>
+                    Ödeme onayı bu prototip içinde alınır; banka veya harici ödeme kuruluşu bağlantısı bulunmamaktadır.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleOdemeTamamla}
+                    style={{ width: "100%", padding: "12px 16px", fontSize: "15px", fontWeight: 600, borderRadius: "8px", border: "none", background: "#0f766e", color: "#fff", cursor: "pointer", marginBottom: "8px" }}
+                  >
+                    Ödemeyi Tamamla
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOdemeAsamasi("ozet")}
+                    style={{ width: "100%", padding: "10px 16px", fontSize: "14px", fontWeight: 600, borderRadius: "8px", border: "1px solid #cbd5e1", background: "#fff", color: "#334155", cursor: "pointer" }}
+                  >
+                    Özete Dön
+                  </button>
+                </>
+              )}
+            </>
           </div>
         </div>
       )}
@@ -891,7 +936,7 @@ export default function App() {
                       <td>{o.urun_adi}</td>
                       <td>{o.hedef_sicaklik} °C</td>
                       <td>{o.ort_sicaklik} °C</td>
-                      <td>%{o.son_nem}</td>
+                      <td>%{o.ort_nem}</td>
                       <td>{o.ort_guc} W</td>
                       <td>{o.durum}</td>
                     </tr>
@@ -905,4 +950,3 @@ export default function App() {
     </div>
   );
 }
-EOF

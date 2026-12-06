@@ -1,41 +1,26 @@
-﻿# Kurutma Kabini Bulut Izleme ve Kontrol Sistemi
+# Akıllı Kıyafet Kurutma Kabini Yönetim Sistemi
 
-Bu proje, insan kurutma kabininin sicaklik, bagil nem, fan hizi ve isitici guc tuketimi verilerinin bulut ortaminda gercek zamanli izlenmesi, kontrol edilmesi ve oturum bazli kaydedilmesi amaciyla gelistirilmis mikroservis tabanli bir IoT uygulamasidir.
+**Ders:** TBL345 Bulut Bilişimde Sanallaştırma Teknolojilerine Giriş  
+**Öğrenci:** Meryem Demir (`241307039`)  
+**Bulut Altyapısı:** AWS EC2
 
-## Sistem Mimarisi
+Bu depo, kurutma oturumlarını web arayüzünde izleyen eğitim amaçlı bir yazılım prototipidir. Değerler Python simülatöründen gelir; gerçek sensör, ısıtıcı, fan veya fiziksel güvenlik devresi yoktur. Oturum tutarı; hizmet bedeli, kullanım süresi ve enerji tüketimine göre hesaplanır. Harici ödeme sağlayıcısı bağlı değildir.
 
-Proje Docker Compose ile birbirine bagli 6 konteynerden olusur ve AWS EC2 (Ubuntu) uzerinde calisir:
+## Mimari ve Servisler
 
-* **kabin-simulator (Python):** Kabin ici termodinamik davranisi, isitma-sogutma egrilerini ve bagil nem degisimini 2 saniyelik periyotlarla simule ederek MQTT broker uzerine iletir.
-* **kabin-mqtt (Eclipse Mosquitto):** Sensor verileri (`kabin/telemetri`) ile arayuz kontrol komutlarini (`kabin/komut`) tasiyan mesajlasma katmanidir.
-* **kabin-ingestor (Python):** MQTT hattindan gelen telemetri verilerini dinler ve yalnizca aktif bir kurutma oturumu acikken PostgreSQL veritabanina yazar.
-* **kabin-db (PostgreSQL 16):** Kurutma oturumlarini (`oturumlar`) ve zaman serisi sensor olcumlerini (`telemetri`) kalici olarak saklar.
-* **kabin-api (FastAPI):** Veritabani kayitlarini sorgulayan, yeni oturum baslatan/sonlandiran ve kontrol komutlarini MQTT hattina aktaran REST API servisidir.
-* **kabin-frontend (React + Nginx):** Kullanici boyuna gore otomatik bolge secimi yapan, canli sicaklik/nem egrilerini cizen ve gecmis kayitlari Turkce Excel uyumlu CSV formatinda disa aktaran web arayuzudur.
+Sistem, AWS EC2 sanal sunucu altyapısı üzerinde çalışacak biçimde konteynerleştirilmiş altı servisten oluşur:
 
-## Tasarim Kriterleri ve Guvenlik Parametreleri
+- **frontend:** React üretim derlemesini Nginx sunar (`80` portu); `/api` isteklerini API servisine yönlendirir.
+- **api:** FastAPI ile oturum, durum ve MQTT komut uçları (`8000` portu).
+- **mosquitto:** `kabin/komut` ve `kabin/telemetri` MQTT konuları (`1883` portu).
+- **simulator:** Komutlara göre örnek sıcaklık, nem, fan ve güç telemetrisi üretir.
+- **ingestor:** MQTT telemetrisini aktif oturumla ilişkilendirip PostgreSQL'e yazar.
+- **postgres:** `oturumlar` ve `telemetri` tabloları (`5432` portu); şema `docker/postgres-init.sql` içindedir.
 
-* **Bolgesel Hava Akisi:** Kullanici boyuna gore kabin ici 4 isitma/ufleme bolgesinden yalnizca ilgili olanlar aktif edilir (Kisa boy profillerde ust bolge kapali tutularak enerji tasarrufu saglanir).
-* **Termal Guvenlik Siniri:** Cilt yanigi riskini onlemek amaciyla hedef sicaklik ust siniri 54 C ile sinirlandirilmis, 55 C ve uzeri durumlar icin acil durdurma (`ESTOP`) kilidi tanimlanmistir.
-* **Konfor Araligi:** Hedef sicaklik profilleri (45 C - 50 C) ve hava akis hizlari termal konfor sinirlari dikkate alinarak belirlenmistir.
+## Çalıştırma Adımları
 
-## Kaynak Tuketimi (AWS EC2)
+Docker Engine ve Compose eklentisi kurulu olan sunucuda veya yerel ortamda servisleri başlatmak için `docker/.env` dosyasının hazır olduğundan emin olun (gerçek parolaları depoya eklemeyin):
 
-Konteynerlerin sunucu uzerindeki anlik bellek ve islemci kullanim degerleri:
-
-| Konteyner | Gorev | RAM Kullanimi | CPU |
-| :--- | :--- | :--- | :--- |
-| `kabin-api` | FastAPI Backend | ~39.1 MiB | %0.17 |
-| `kabin-db` | PostgreSQL 16 | ~26.5 MiB | %0.00 |
-| `kabin-simulator` | Termodinamik Simulator | ~17.0 MiB | %0.01 |
-| `kabin-ingestor` | MQTT Veri Yazici | ~16.5 MiB | %0.01 |
-| `kabin-mqtt` | Mosquitto Broker | ~4.0 MiB | %0.05 |
-| `kabin-frontend` | React & Nginx | ~3.4 MiB | %0.00 |
-
-## Kurulum ve Calistirma
-
-```bash
-git clone [https://github.com/meryemDemir00/kurutma-kabini-bulut-projesi.git](https://github.com/meryemDemir00/kurutma-kabini-bulut-projesi.git)
-cd kurutma-kabini-bulut-projesi
+```powershell
 docker compose up -d --build
-```
+docker compose ps
