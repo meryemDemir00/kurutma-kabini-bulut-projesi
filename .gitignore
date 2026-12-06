@@ -14,3 +14,12 @@ Thumbs.db
 
 # Deney çıktıları (büyük ham veriler)
 experiments/raw/
+
+# Rapor paketi hazırlama sırasında oluşan geçici dosyalar
+submission/assignment-requirements.pdf
+submission/241307039-v2-source.docx
+submission/report-check.docx
+submission/build_pre_video.py
+submission/repair_diagram.ps1
+submission/figure2-*.png
+submission/~$*.docx

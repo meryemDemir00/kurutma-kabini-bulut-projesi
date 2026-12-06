@@ -59,13 +59,13 @@ Uygulamanın ana Compose tanımı depo kökündeki `docker-compose.yml` dosyası
 
 ### Veri modeli
 
-- **`oturumlar`:** Oturum kimliği, ürün/profil adı, başlangıç-bitiş zamanları, hedef sıcaklık/nem, ücret ve `AKTIF`/`TAMAMLANDI` durumu.
+- **`oturumlar`:** Oturum kimliği, ürün/profil adı, başlangıç-bitiş zamanları, hedef sıcaklık/nem, ücret, oturum durumu, ödeme durumu ve ödeme yöntemi.
 - **`telemetri`:** Oturumla ilişkili zaman damgalı sıcaklık, bağıl nem, fan hızı ve güç ölçümleri.
 - Telemetri sorgularını desteklemek üzere oturum kimliği ve kayıt zamanına göre indeks tanımlanır. Alanların kesin tanımı `docker/postgres-init.sql` içindedir.
 
 ### Ücret hesabı
 
-Arayüzde gösterilen tutar; **1,50 TL hizmet bedeli + başlanan her dakika için 0,35 TL + ölçülen ortalama güçten hesaplanan kWh başına 4,50 TL** bileşenlerinin toplamıdır. En az bir saniyelik oturum için en az bir dakika kullanım bedeli hesaplanır. Tutar oturum kapanışında API’ye gönderilir ve veritabanı/CSV oturum kaydına yazılır. Ödeme onayı, harici banka veya kart tahsilatı anlamına gelmez.
+Normal durdurma 8 saniye veya daha kısa sürede yapılırsa oturum ücretsiz kapatılır. Süre 8 saniyeyi aşarsa tutar; **1,50 TL hizmet bedeli + başlanan her dakika için 0,35 TL + ölçülen ortalama güçten hesaplanan kWh başına 4,50 TL** bileşenlerinin toplamıdır. Ücretli oturumda en az bir dakika kullanım bedeli hesaplanır. Tutar oturum kapanışında API’ye gönderilir ve veritabanı/CSV oturum kaydına yazılır. Ödeme onaylandığında seçilen yöntem ve ödeme durumu veritabanında saklanır; harici banka veya kart tahsilatı yapılmaz.
 
 ## Gereksinimler
 
@@ -115,9 +115,9 @@ Durum yanıtında `servisler.postgresql` ve `servisler.mqtt` alanlarının `AKTI
 
 1. Arayüzde desteklenen boy aralığında profil seçin ve oturumu başlatın.
 2. Sayaç ve telemetri güncellemelerini izleyin; kayıtlar oturumla birlikte veritabanına aktarılır.
-3. Normal çıkışta özet ve tutar ekranını kontrol edin. Onay adımı arayüzü yeni oturuma hazırlar.
+3. **Durdur** normal kapanış ve ücret akışını başlatır. 8 saniye ve altında ücret oluşmaz; daha uzun oturumlarda özet ve ödeme adımı açılır. Ödeme onayı, seçilen ödeme yöntemiyle veritabanına kaydedilir ve arayüzü yeni oturuma hazırlar.
 4. Geçmiş oturumları inceleyin ve CSV dışa aktarımını kontrol edin.
-5. Acil durdurma komutu test edilecekse bunun yalnızca yazılım simülasyonu olduğunu unutmayın; acil durdurma sonrasında sistem manuel sıfırlama gerektirir.
+5. **Acil Durdur** komutu ayrı bir güvenlik yolu olarak `ESTOP` gönderir ve ödeme akışına girmez. Bu yalnızca yazılım simülasyonudur; acil durdurma sonrasında sistem manuel sıfırlama gerektirir.
 
 CSV dosyası arayüzdeki **CSV İndir** düğmesinden alınır. Beklenen başlıklar arasında oturum kimliği, başlangıç zamanı, profil, hedef/ortalama sıcaklık, ortalama nem/güç, ücret ve durum bulunur.
 

@@ -65,6 +65,10 @@ class OturumBitisModel(BaseModel):
     ucret_tl: float = Field(default=0, ge=0, le=10000)
 
 
+class OdemeModel(BaseModel):
+    yontem: str = Field(pattern="^(Kart|Nakit)$")
+
+
 @app.get("/api/durum")
 def sistem_durumu():
     conn = get_conn()
@@ -141,10 +145,51 @@ def oturum_bitir(veri: OturumBitisModel = Body(default=OturumBitisModel())):
                 cur.execute(
                     "UPDATE oturumlar SET durum = 'TAMAMLANDI', "
                     "bitis_zamani = CURRENT_TIMESTAMP, ucret_tl = %s "
-                    "WHERE durum = 'AKTIF'",
+                    "WHERE durum = 'AKTIF' RETURNING oturum_id",
                     (veri.ucret_tl,),
                 )
-        return {"mesaj": "Aktif oturum tamamlandi"}
+                oturum = cur.fetchone()
+        if not oturum:
+            raise HTTPException(status_code=404, detail="Aktif oturum bulunamadi")
+        return {"mesaj": "Aktif oturum tamamlandi", "oturum_id": oturum["oturum_id"]}
+    finally:
+        conn.close()
+
+
+@app.post("/api/oturum/{oturum_id}/odeme")
+def oturum_odemeyi_tamamla(oturum_id: int, veri: OdemeModel):
+    conn = get_conn()
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "ALTER TABLE oturumlar ADD COLUMN IF NOT EXISTS "
+                    "odeme_durumu TEXT NOT NULL DEFAULT 'BEKLEMEDE'"
+                )
+                cur.execute(
+                    "ALTER TABLE oturumlar ADD COLUMN IF NOT EXISTS "
+                    "odeme_yontemi TEXT"
+                )
+                cur.execute(
+                    "UPDATE oturumlar SET odeme_durumu = 'TAMAMLANDI', "
+                    "odeme_yontemi = %s WHERE oturum_id = %s "
+                    "AND durum = 'TAMAMLANDI' AND ucret_tl > 0 "
+                    "AND odeme_durumu = 'BEKLEMEDE' RETURNING oturum_id, ucret_tl",
+                    (veri.yontem, oturum_id),
+                )
+                odeme = cur.fetchone()
+        if not odeme:
+            raise HTTPException(
+                status_code=409,
+                detail="Oturum bulunamadi, ucret yok veya odeme daha once tamamlandi",
+            )
+        return {
+            "mesaj": "Odeme uygulama kaydina islendi",
+            "oturum_id": odeme["oturum_id"],
+            "ucret_tl": odeme["ucret_tl"],
+            "odeme_durumu": "TAMAMLANDI",
+            "odeme_yontemi": veri.yontem,
+        }
     finally:
         conn.close()
 

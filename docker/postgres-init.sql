@@ -6,11 +6,17 @@ CREATE TABLE IF NOT EXISTS oturumlar (
     hedef_sicaklik NUMERIC(5, 2) NOT NULL CHECK (hedef_sicaklik BETWEEN 35 AND 54),
     hedef_nem NUMERIC(5, 2) NOT NULL DEFAULT 20,
     ucret_tl NUMERIC(8, 4) NOT NULL DEFAULT 0 CHECK (ucret_tl >= 0),
+    odeme_durumu TEXT NOT NULL DEFAULT 'BEKLEMEDE',
+    odeme_yontemi TEXT,
     durum TEXT NOT NULL CHECK (durum IN ('AKTIF', 'TAMAMLANDI'))
 );
 
 ALTER TABLE oturumlar
     ADD COLUMN IF NOT EXISTS ucret_tl NUMERIC(8, 4) NOT NULL DEFAULT 0;
+ALTER TABLE oturumlar
+    ADD COLUMN IF NOT EXISTS odeme_durumu TEXT NOT NULL DEFAULT 'BEKLEMEDE';
+ALTER TABLE oturumlar
+    ADD COLUMN IF NOT EXISTS odeme_yontemi TEXT;
 
 CREATE TABLE IF NOT EXISTS telemetri (
     kayit_id BIGSERIAL PRIMARY KEY,
