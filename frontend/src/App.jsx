@@ -293,10 +293,6 @@ export default function App() {
   const [odemeOzeti, setOdemeOzeti] = useState(null);
   const [odemeAsamasi, setOdemeAsamasi] = useState("ozet");
   const [odemeYontemi, setOdemeYontemi] = useState("Kart");
-  const [odemeHatasi, setOdemeHatasi] = useState("");
-  const [odemeMesaji, setOdemeMesaji] = useState("");
-  const oturumIdRef = useRef(null);
-  const sureBaslangicRef = useRef(null);
 
   const profil = profilBul(boy);
 
@@ -361,7 +357,6 @@ export default function App() {
 
     const timer = setTimeout(() => {
       if (geriSayim <= 1) {
-        sureBaslangicRef.current = Date.now();
         setDurum("CALISIYOR");
         setSure(0);
         setGucOrnekleri([]);
@@ -376,16 +371,14 @@ export default function App() {
 
   useEffect(() => {
     if (durum !== "CALISIYOR") return undefined;
-    if (sureBaslangicRef.current === null) sureBaslangicRef.current = Date.now();
-    const guncelle = () => {
-      const yeniSure = Math.floor((Date.now() - sureBaslangicRef.current) / 1000);
+
+    const timer = setTimeout(() => {
+      const yeniSure = sureRef.current + 1;
       sureRef.current = yeniSure;
       setSure(yeniSure);
-    };
-    guncelle();
-    const timer = setInterval(guncelle, 250);
-    return () => clearInterval(timer);
-  }, [durum]);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [durum, sure]);
 
   async function mqttKomutGonder(komut, deger = null) {
     try {
@@ -425,15 +418,11 @@ export default function App() {
 
   async function handleKabinGiris() {
     if (!profil || durum === "ALARM") return;
-    setOdemeMesaji("");
-    setOdemeHatasi("");
     setOdemeOzeti(null);
     setOdemeAsamasi("ozet");
     setGeriSayim(GERI_SAYIM_SN);
     sureRef.current = 0;
     setSure(0);
-    sureBaslangicRef.current = null;
-    oturumIdRef.current = null;
     setGucOrnekleri([]);
     setDurum("GERI_SAYIM");
 
@@ -442,7 +431,7 @@ export default function App() {
     await mqttKomutGonder("FAN_GUCU", fan);
 
     try {
-      const yanit = await fetch(`${API_URL}/api/oturum`, {
+      await fetch(`${API_URL}/api/oturum`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -451,9 +440,6 @@ export default function App() {
           hedef_nem: 20.0,
         }),
       });
-      if (!yanit.ok) throw new Error("Oturum kaydi olusturulamadi");
-      const kayit = await yanit.json();
-      oturumIdRef.current = kayit.oturum?.oturum_id ?? null;
     } catch {
       // API gecici olarak ulasilamazsa lokal sayac devam eder
     }
@@ -485,12 +471,6 @@ export default function App() {
   }
 
   async function handleKabinCikis() {
-    const bitisAnindakiSure = sureBaslangicRef.current === null
-      ? sureRef.current
-      : Math.floor((Date.now() - sureBaslangicRef.current) / 1000);
-    sureRef.current = bitisAnindakiSure;
-    setSure(bitisAnindakiSure);
-    sureBaslangicRef.current = null;
     const ozet = odemeOzetiHazirla();
     setDurum("BEKLEME");
     setGuc(0);
@@ -498,16 +478,13 @@ export default function App() {
     setOdemeOzeti(ozet);
     setOdemeAsamasi("ozet");
     try {
-      const yanit = await fetch(`${API_URL}/api/oturum/bitir`, {
+      await fetch(`${API_URL}/api/oturum/bitir`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ucret_tl: Number(ozet.tutarTl) }),
       });
-      if (!yanit.ok) throw new Error("Oturum kapatilamadi");
-      const kayit = await yanit.json();
-      oturumIdRef.current = kayit.oturum_id ?? oturumIdRef.current;
     } catch {
-      setOdemeHatasi("Oturum kaydı tamamlanamadı. Bağlantıyı kontrol edip yeniden deneyin.");
+      // Oturum kapatma istegi basarisiz olursa yoksay
     }
   }
 
@@ -516,28 +493,6 @@ export default function App() {
   }
 
   async function handleOdemeTamamla() {
-    if (odemeOzeti?.ucretUygulanir) {
-      if (!oturumIdRef.current) {
-        setOdemeHatasi("Ödeme kaydı için oturum numarası bulunamadı. Lütfen sayfayı yenileyip yeniden deneyin.");
-        return;
-      }
-      setOdemeHatasi("");
-      try {
-        const yanit = await fetch(`${API_URL}/api/oturum/${oturumIdRef.current}/odeme`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ yontem: odemeYontemi }),
-        });
-        if (!yanit.ok) {
-          const hata = await yanit.json().catch(() => ({}));
-          throw new Error(hata.detail || "Ödeme kaydı tamamlanamadı.");
-        }
-        setOdemeMesaji(`Ödeme kaydı tamamlandı: ${tlBicimlendir(odemeOzeti.tutarTl)} ₺ · ${odemeYontemi}`);
-      } catch (hata) {
-        setOdemeHatasi(hata.message || "Ödeme kaydı tamamlanamadı. Bağlantıyı kontrol edin.");
-        return;
-      }
-    }
     setOdemeOzeti(null);
     setOdemeAsamasi("ozet");
     setOdemeYontemi("Kart");
@@ -551,18 +506,23 @@ export default function App() {
     setGeriSayim(GERI_SAYIM_SN);
     sureRef.current = 0;
     setSure(0);
-    sureBaslangicRef.current = null;
-    oturumIdRef.current = null;
     setDurum("BEKLEME");
     await mqttKomutGonder("RESET");
   }
 
   async function handleDurdur() {
+    const ozet = odemeOzetiHazirla();
     setDurum("ALARM");
     setGuc(0);
     await mqttKomutGonder("ESTOP");
+    setOdemeOzeti(ozet);
+    setOdemeAsamasi("ozet");
     try {
-      await fetch(`${API_URL}/api/oturum/bitir`, { method: "POST" });
+      await fetch(`${API_URL}/api/oturum/bitir`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ucret_tl: Number(ozet.tutarTl) }),
+      });
     } catch {
       // Hata yoksay
     }
@@ -724,11 +684,6 @@ export default function App() {
                   <p style={{ margin: "0 0 18px 0", fontSize: "12px", lineHeight: 1.5, color: "#64748b" }}>
                     Ödeme onayı bu prototip içinde alınır; banka veya harici ödeme kuruluşu bağlantısı bulunmamaktadır.
                   </p>
-                  {odemeHatasi && (
-                    <p role="alert" style={{ margin: "0 0 12px", color: "#b91c1c", fontSize: "13px" }}>
-                      {odemeHatasi}
-                    </p>
-                  )}
                   <button
                     type="button"
                     onClick={handleOdemeTamamla}
@@ -771,12 +726,6 @@ export default function App() {
         </div>
       </header>
 
-      {odemeMesaji && (
-        <div role="status" style={{ marginBottom: "16px", padding: "12px 16px", borderRadius: "8px", background: "#ecfdf5", color: "#047857", fontWeight: 600 }}>
-          {odemeMesaji}
-        </div>
-      )}
-
       {durum === "ALARM" && (
         <div className="alarm-banner">
           <span>Kabin durduruldu (Güvenlik kilidi / Acil durdurma).</span>
@@ -814,6 +763,10 @@ export default function App() {
                     Önerilen: {profil.sicaklik}°C | %{profil.fan} Fan | {profil.aktifNozul} Aktif Nozul
                   </div>
                 </>
+              ) : boy !== "" ? (
+                <div className="profil-bos" style={{ color: "#dc2626", fontWeight: 600 }}>
+                  Geçersiz boy değeri: Kabin yalnızca 100–220 cm aralığını destekler.
+                </div>
               ) : (
                 <div className="profil-bos">Boy bilgisi girildiğinde profil otomatik seçilir.</div>
               )}
